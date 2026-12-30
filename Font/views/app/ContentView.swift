@@ -68,7 +68,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showAbout) {
             FontAboutSheet()
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.fraction(0.75), .large])
                 .presentationDragIndicator(.visible)
         }
         .alert(

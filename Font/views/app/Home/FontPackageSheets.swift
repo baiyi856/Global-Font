@@ -427,62 +427,162 @@ struct FontAboutSheet: View {
 
     var body: some View {
         FontSheetNavigation(title: "关于") {
-            Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("全局字体")
-                                .font(.headline)
-                                .foregroundStyle(FontTheme.ink)
-                            Text("v\(appVersion)")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(FontTheme.secondaryInk)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    aboutCard {
+                        HStack(alignment: .center, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 7) {
+                                    Text("全局字体")
+                                        .font(.title3.weight(.semibold))
+                                        .foregroundStyle(FontTheme.ink)
+                                    Text("v\(appVersion)")
+                                        .font(.caption2.monospacedDigit().weight(.medium))
+                                        .foregroundStyle(FontTheme.accent)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(FontTheme.accentSoft, in: Capsule())
+                                }
+                                Text("GNU AGPL-3.0 开源协议")
+                                    .font(.caption)
+                                    .foregroundStyle(FontTheme.secondaryInk)
+                            }
+                            Spacer()
+                            Button {
+                                openURL(Self.repoURL)
+                            } label: {
+                                GitHubIconShape()
+                                    .fill(FontTheme.ink)
+                                    .frame(width: 22, height: 22)
+                                    .frame(width: 42, height: 42)
+                                    .background(FontTheme.background, in: Circle())
+                                    .overlay { Circle().stroke(FontTheme.border, lineWidth: 1) }
+                            }
+                            .buttonStyle(PressButtonStyle())
+                            .accessibilityLabel("打开 GitHub 开源仓库")
                         }
-                        Text("本 App 完全免费开源（AGPL-3.0），严禁任何形式的倒卖与收费。如为付费购买请立即申请退款谨防受骗。")
+
+                        Divider()
+
+                        Text("本项目完全免费开源，严禁任何形式的倒卖与收费。如为付费购买请立即申请退款谨防受骗。")
                             .font(.footnote)
                             .foregroundStyle(FontTheme.secondaryInk)
-                        Text("公众号：「白衣的美化」")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(FontTheme.accent)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.vertical, 4)
 
-                    Button {
-                        openURL(Self.repoURL)
-                    } label: {
-                        HStack {
-                            Label("GitHub 开源仓库", systemImage: "chevron.left.forwardslash.chevron.right")
-                                .foregroundStyle(FontTheme.ink)
-                            Spacer()
-                            Text("baiyi856/Global-Font")
-                                .font(.caption)
-                                .foregroundStyle(FontTheme.accent)
-                            Image(systemName: "arrow.up.right")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(FontTheme.tertiaryInk)
+                    aboutCard {
+                        Text("iPhone 机型与系统版本")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(FontTheme.ink)
+
+                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                            supportRow("iOS 16.7.2", "仅 iPhone XS Max 已实测")
+                            supportRow("iOS 17.x", "iPhone XR、XS 系列至 15 系列")
+                            supportRow("iOS 18.0–18.7.1", "iPhone XR、XS 系列至 16 系列（含 16e）")
+                            supportRow("iOS 26.0–26.0.1", "iPhone 11 至 16 系列（含 16e，17 系列及 Air 除外）")
+                            supportRow("iOS 27.0–27.2.1", "iPhone 11 至 17 系列、iPhone 18 Pro、iPhone 18 Pro Max、iPhone Air 和 iPhone Duo")
                         }
-                    }
-                } header: {
-                    Text("开源说明")
-                }
-
-                Section("致谢与上游项目") {
-                    Text("基于 lara-f2 精简二次开发，感谢 Terminus、Cyanide、Facet、ChOma、XPF、libgrabkernel2、RootHideManagerApp 等开源项目与贡献者。")
-                        .font(.footnote)
-                        .foregroundStyle(FontTheme.secondaryInk)
-                }
-
-                Section {
-                    Text("本工具仅供学习、研究与个人使用。使用前请做好重要数据备份，因不当操作导致的任何问题需由使用者自行承担。")
                         .font(.caption)
-                        .foregroundStyle(FontTheme.tertiaryInk)
+                        .foregroundStyle(FontTheme.secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                        Text("以上 iOS 17 起的机型范围均含 iPhone SE 第 2、3 代。iOS 27 需联网确认本机能否应用字体。")
+                            .font(.caption2)
+                            .foregroundStyle(FontTheme.tertiaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    aboutCard {
+                        Text("致谢与声明")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(FontTheme.ink)
+
+                        Text("基于 lara-f2 精简二次开发，感谢 Terminus、Cyanide、Facet、ChOma、XPF、libgrabkernel2、RootHideManagerApp 等开源项目与贡献者。")
+                            .font(.caption)
+                            .foregroundStyle(FontTheme.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Divider()
+
+                        Text("本工具仅供学习、研究与个人使用。使用前请做好重要数据备份，因不当操作导致的任何问题需由使用者自行承担。")
+                            .font(.caption2)
+                            .foregroundStyle(FontTheme.tertiaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
             }
+            .scrollIndicators(.hidden)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("完成") { dismiss() }
                 }
             }
         }
+    }
+
+    private func aboutCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(FontTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(FontTheme.border, lineWidth: 1)
+        }
+    }
+
+    private func supportRow(_ versions: String, _ devices: String) -> some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text(versions)
+                .fontWeight(.medium)
+                .monospacedDigit()
+                .foregroundStyle(FontTheme.ink)
+                .layoutPriority(1)
+            Text(devices)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct GitHubIconShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 24
+        let sy = rect.height / 24
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * sx, y: rect.minY + y * sy)
+        }
+        var path = Path()
+        path.move(to: p(12, 0.5))
+        path.addCurve(to: p(0, 12.5), control1: p(5.37, 0.5), control2: p(0, 5.87))
+        path.addCurve(to: p(8.21, 23.89), control1: p(0, 17.8), control2: p(3.44, 22.3))
+        path.addCurve(to: p(9.0, 23.37), control1: p(8.81, 24.0), control2: p(9.0, 23.63))
+        path.addLine(to: p(9.0, 21.37))
+        path.addCurve(to: p(5.05, 19.6), control1: p(5.67, 22.09), control2: p(4.96, 19.95))
+        path.addCurve(to: p(3.67, 17.95), control1: p(4.5, 18.21), control2: p(3.71, 17.84))
+        path.addCurve(to: p(3.75, 17.55), control1: p(2.58, 17.2), control2: p(3.75, 17.22))
+        path.addCurve(to: p(5.62, 18.78), control1: p(4.96, 17.64), control2: p(5.6, 18.79))
+        path.addCurve(to: p(9.06, 19.72), control1: p(6.7, 20.64), control2: p(8.46, 20.1))
+        path.addCurve(to: p(9.81, 18.09), control1: p(9.17, 18.93), control2: p(9.49, 18.39))
+        path.addCurve(to: p(4.36, 12.16), control1: p(7.15, 17.79), control2: p(4.36, 16.76))
+        path.addCurve(to: p(5.6, 8.15), control1: p(4.36, 10.82), control2: p(4.84, 9.73))
+        path.addCurve(to: p(5.72, 4.18), control1: p(5.48, 7.85), control2: p(5.06, 6.62))
+        path.addCurve(to: p(9.02, 5.44), control1: p(5.72, 4.18), control2: p(6.73, 3.86))
+        path.addCurve(to: p(12.0, 5.04), control1: p(9.98, 5.17), control2: p(11.0, 5.04))
+        path.addCurve(to: p(14.98, 5.44), control1: p(13.0, 5.04), control2: p(14.02, 5.17))
+        path.addCurve(to: p(18.28, 4.18), control1: p(17.27, 3.86), control2: p(18.28, 4.18))
+        path.addCurve(to: p(18.4, 8.15), control1: p(18.94, 6.62), control2: p(18.52, 7.85))
+        path.addCurve(to: p(19.64, 12.16), control1: p(19.16, 9.73), control2: p(19.64, 10.82))
+        path.addCurve(to: p(14.17, 18.08), control1: p(19.64, 16.77), control2: p(16.84, 17.78))
+        path.addCurve(to: p(15.0, 20.3), control1: p(14.61, 18.46), control2: p(15.0, 19.2))
+        path.addLine(to: p(15.0, 23.37))
+        path.addCurve(to: p(15.8, 23.89), control1: p(15.0, 23.63), control2: p(15.2, 24.0))
+        path.addCurve(to: p(24, 12.5), control1: p(20.57, 22.3), control2: p(24, 17.8))
+        path.addCurve(to: p(12, 0.5), control1: p(24, 5.87), control2: p(18.63, 0.5))
+        path.closeSubpath()
+        return path
     }
 }

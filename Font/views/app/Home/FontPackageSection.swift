@@ -77,10 +77,6 @@ struct FontPackageSection: View {
             }
             .font(.caption)
             .padding(.horizontal, 4)
-
-            Divider()
-            FontSupportInfo()
-                .padding(.horizontal, 4)
         }
         .padding(.top, 20)
         .onChange(of: store.packages.count) { count in
@@ -129,39 +125,6 @@ struct FontPackageSection: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(searchFocused ? FontTheme.accent : FontTheme.border, lineWidth: 1)
         }
-    }
-}
-
-private struct FontSupportInfo: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("iPhone 机型与系统版本")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(FontTheme.ink)
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 5) {
-                supportRow("iOS 16.7.2", "仅 iPhone XS Max 已实测")
-                supportRow("iOS 17.x", "iPhone XR、XS 系列至 15 系列")
-                supportRow("iOS 18.0–18.7.1", "iPhone XR、XS 系列至 16 系列（含 16e）")
-                supportRow("iOS 26.0–26.0.1", "iPhone 11 至 16 系列（含 16e，17 系列及 Air 除外）")
-                supportRow("iOS 27.0–27.2.1", "iPhone 11 至 17 系列、iPhone 18 Pro、iPhone 18 Pro Max、iPhone Air 和 iPhone Duo")
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            Text("以上 iOS 17 起的机型范围均含 iPhone SE 第 2、3 代。iOS 27 需联网确认本机能否应用字体。")
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.caption2)
-        .foregroundStyle(FontTheme.secondaryInk)
-    }
-
-    private func supportRow(_ versions: String, _ devices: String) -> some View {
-        GridRow(alignment: .firstTextBaseline) {
-            Text(versions)
-                .fontWeight(.medium)
-                .monospacedDigit()
-                .layoutPriority(1)
-            Text(devices)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
