@@ -1,4 +1,4 @@
-# FontForge-iOS（全局字体）
+# Global Font（全局字体）
 
 > 基于 [lara-f2](https://github.com/Ping-2o/lara-f2) 精简与深度二次开发的 iOS 免越狱全局字体工具。移除了上游全部非字体定制模块，专注于字体格式自动转换、系统适配、无损大小微调与一键备份还原。
 
