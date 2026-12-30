@@ -41,6 +41,7 @@ struct FontActionDock: View {
     let apply: () -> Void
     let restore: () -> Void
     let respring: () -> Void
+    let about: () -> Void
 
     var body: some View {
         if #available(iOS 26.0, *) {
@@ -82,6 +83,13 @@ struct FontActionDock: View {
                 isProminent: false,
                 isEnabled: !isBusy,
                 action: restore
+            )
+            DockAction(
+                title: "关于",
+                systemImage: "info.circle",
+                isProminent: false,
+                isEnabled: true,
+                action: about
             )
         }
     }

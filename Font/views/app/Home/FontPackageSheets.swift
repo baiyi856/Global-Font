@@ -414,3 +414,75 @@ private struct FontSheetNavigation<Content: View>: View {
         .background(FontTheme.background)
     }
 }
+
+struct FontAboutSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+
+    private static let repoURL = URL(string: "https://github.com/baiyi856/Global-Font")!
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.5"
+    }
+
+    var body: some View {
+        FontSheetNavigation(title: "关于") {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("全局字体")
+                                .font(.headline)
+                                .foregroundStyle(FontTheme.ink)
+                            Text("v\(appVersion)")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(FontTheme.secondaryInk)
+                        }
+                        Text("本 App 完全免费开源（AGPL-3.0），严禁任何形式的倒卖与收费。如为付费购买请立即申请退款谨防受骗。")
+                            .font(.footnote)
+                            .foregroundStyle(FontTheme.secondaryInk)
+                        Text("公众号：「白衣的美化」")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(FontTheme.accent)
+                    }
+                    .padding(.vertical, 4)
+
+                    Button {
+                        openURL(Self.repoURL)
+                    } label: {
+                        HStack {
+                            Label("GitHub 开源仓库", systemImage: "chevron.left.forwardslash.chevron.right")
+                                .foregroundStyle(FontTheme.ink)
+                            Spacer()
+                            Text("baiyi856/Global-Font")
+                                .font(.caption)
+                                .foregroundStyle(FontTheme.accent)
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(FontTheme.tertiaryInk)
+                        }
+                    }
+                } header: {
+                    Text("开源说明")
+                }
+
+                Section("致谢与上游项目") {
+                    Text("基于 lara-f2 精简二次开发，感谢 Terminus、Cyanide、Facet、ChOma、XPF、libgrabkernel2、RootHideManagerApp 等开源项目与贡献者。")
+                        .font(.footnote)
+                        .foregroundStyle(FontTheme.secondaryInk)
+                }
+
+                Section {
+                    Text("本工具仅供学习、研究与个人使用。使用前请做好重要数据备份，因不当操作导致的任何问题需由使用者自行承担。")
+                        .font(.caption)
+                        .foregroundStyle(FontTheme.tertiaryInk)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+}

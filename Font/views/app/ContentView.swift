@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var preview: FontPreviewRequest?
     @State private var showRespringConfirmation = false
     @State private var showRestoreConfirmation = false
+    @State private var showAbout = false
     @State private var packageToDelete: FontPackage?
 
     var body: some View {
@@ -49,7 +50,8 @@ struct ContentView: View {
                 hasSelection: store.selectedPackage != nil,
                 apply: applySelectedPackage,
                 restore: { showRestoreConfirmation = true },
-                respring: { showRespringConfirmation = true }
+                respring: { showRespringConfirmation = true },
+                about: { showAbout = true }
             )
             .accessibilityHidden(preview != nil)
         }
@@ -62,6 +64,11 @@ struct ContentView: View {
         .sheet(item: $detailPackage) { package in
             FontPackageDetails(packageID: package.id, store: store)
                 .presentationDetents([.fraction(0.8)])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showAbout) {
+            FontAboutSheet()
+                .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .alert(
