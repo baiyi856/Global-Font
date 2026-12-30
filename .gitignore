@@ -1,0 +1,20 @@
+# Xcode & macOS
+.DS_Store
+*.xcuserdatad
+xcuserdata/
+*.xccheckout
+*.moved-aside
+DerivedData/
+build/
+*.hmap
+*.ipa
+*.ipa.sha256
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+*.log
+
+# Local notes & tools
+AGENTS.md
+.claude/
+.cursor/
