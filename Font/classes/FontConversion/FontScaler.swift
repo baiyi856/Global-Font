@@ -156,41 +156,157 @@ nonisolated enum FontScaler {
         }
     }
 
-    static func scaleStandaloneGlyf(
-        glyf: Data,
-        loca: Data,
-        numGlyphs: Int,
-        longLoca: Bool,
-        scale: Double
-    ) -> (glyf: Data, loca: Data, bbox: (xMin: Int, yMin: Int, xMax: Int, yMax: Int))? {
+    struct SystemMetrics {
+        let upm: Int
+        let ascent: Int
+        let descent: Int
+    }
+
+    static func systemMetrics(of data: Data) -> SystemMetrics? {
+        guard let faceOffset = try? data.fontFaceOffsets().first,
+              let tables = try? data.fontTableRanges(at: faceOffset),
+              let head = tables["head"], head.count >= 54,
+              let hhea = tables["hhea"], hhea.count >= 10,
+              let upm = readU16(data, at: head.lowerBound + 18), upm > 0,
+              let asc = readI16(data, at: hhea.lowerBound + 4),
+              let desc = readI16(data, at: hhea.lowerBound + 6) else { return nil }
+        return SystemMetrics(upm: Int(upm), ascent: Int(asc), descent: Int(desc))
+    }
+
+    @discardableResult
+    static func fitToLineBox(
+        _ tables: inout [String: Data],
+        upm targetUPM: Int,
+        ascent maxAscent: Double,
+        descent maxDescent: Double
+    ) -> Double? {
+        guard targetUPM > 0, maxAscent > 0, maxDescent > 0,
+              let head = tables["head"], head.count >= 54,
+              let hhea = tables["hhea"], hhea.count >= 36,
+              let maxp = tables["maxp"], maxp.count >= 6,
+              let glyf = tables["glyf"], !glyf.isEmpty,
+              let loca = tables["loca"], !loca.isEmpty,
+              let hmtx = tables["hmtx"], !hmtx.isEmpty,
+              let rawUPM = readU16(head, at: 18), rawUPM > 0,
+              let rawGlyphs = readU16(maxp, at: 4), rawGlyphs > 0,
+              let rawHMetrics = readU16(hhea, at: 34), rawHMetrics > 0, rawHMetrics <= rawGlyphs else { return nil }
+
+        let oldUPM = Int(rawUPM)
+        let numGlyphs = Int(rawGlyphs)
+        let numHMetrics = Int(rawHMetrics)
+        let longLoca = (readI16(head, at: 50) ?? 0) != 0
+
+        let (minY, maxY) = verticalBounds(glyf: glyf, loca: loca, numGlyphs: numGlyphs, longLoca: longLoca)
+        let upmRatio = Double(targetUPM) / Double(oldUPM)
+        var factor = 1.0
+        if maxY > 0 {
+            let projectedTop = Double(maxY) * upmRatio
+            if projectedTop > maxAscent { factor = min(factor, maxAscent / projectedTop) }
+        }
+        if minY < 0 {
+            let projectedBottom = Double(-minY) * upmRatio
+            if projectedBottom > maxDescent { factor = min(factor, maxDescent / projectedBottom) }
+        }
+        if factor < 1.0 { factor *= 0.995 }
+        guard factor.isFinite, factor > 0.05 else { return nil }
+        let ratio = upmRatio * factor
+
         var combined = Data(capacity: glyf.count + loca.count)
         combined.append(glyf)
         let locaStart = combined.count
         combined.append(loca)
-        return scaleGlyfTable(
+        guard let scaledGlyf = scaleGlyfTable(
             data: combined,
             glyfRange: 0..<glyf.count,
             locaRange: locaStart..<(locaStart + loca.count),
             numGlyphs: numGlyphs,
             longLoca: longLoca,
-            scale: scale,
+            scale: ratio,
             yShift: 0
-        )
-    }
-
-    static func scaleStandaloneHmtx(
-        hmtx: Data,
-        numGlyphs: Int,
-        numHMetrics: Int,
-        scale: Double
-    ) -> (hmtx: Data, maxAdvance: Int)? {
-        scaleHmtxTable(
+        ),
+        let scaledHmtx = scaleHmtxTable(
             data: hmtx,
             hmtxRange: 0..<hmtx.count,
             numGlyphs: numGlyphs,
             numHMetrics: numHMetrics,
-            scale: scale
-        )
+            scale: ratio
+        ) else { return nil }
+
+        func scaleInt(_ v: Int) -> Int { Int((Double(v) * ratio).rounded()) }
+
+        var newHead = head
+        writeU16(UInt16(clamping: targetUPM), to: &newHead, at: 18)
+        writeI16(Int16(clamping: scaledGlyf.bbox.xMin), to: &newHead, at: 36)
+        writeI16(Int16(clamping: scaledGlyf.bbox.yMin), to: &newHead, at: 38)
+        writeI16(Int16(clamping: scaledGlyf.bbox.xMax), to: &newHead, at: 40)
+        writeI16(Int16(clamping: scaledGlyf.bbox.yMax), to: &newHead, at: 42)
+        writeI16(1, to: &newHead, at: 50)
+
+        var newHhea = hhea
+        let coveredAsc = max(Int(readI16(hhea, at: 4) ?? 0), maxY)
+        let coveredDesc = min(Int(readI16(hhea, at: 6) ?? 0), minY)
+        writeI16(Int16(clamping: scaleInt(coveredAsc)), to: &newHhea, at: 4)
+        writeI16(Int16(clamping: scaleInt(coveredDesc)), to: &newHhea, at: 6)
+        writeI16(Int16(clamping: scaleInt(Int(readI16(hhea, at: 8) ?? 0))), to: &newHhea, at: 8)
+        writeU16(UInt16(clamping: scaledHmtx.maxAdvance), to: &newHhea, at: 10)
+        for off in [12, 14, 16, 22] {
+            writeI16(Int16(clamping: scaleInt(Int(readI16(hhea, at: off) ?? 0))), to: &newHhea, at: off)
+        }
+
+        tables["glyf"] = scaledGlyf.glyf
+        tables["loca"] = scaledGlyf.loca
+        tables["hmtx"] = scaledHmtx.hmtx
+        tables["head"] = newHead
+        tables["hhea"] = newHhea
+
+        if var os2 = tables["OS/2"], os2.count >= 78 {
+            for off in [10, 12, 14, 16, 18, 20, 22, 24, 28, 68, 70, 72] {
+                writeI16(Int16(clamping: scaleInt(Int(readI16(os2, at: off) ?? 0))), to: &os2, at: off)
+            }
+            for off in [2, 26, 74, 76] {
+                writeU16(UInt16(clamping: scaleInt(Int(readU16(os2, at: off) ?? 0))), to: &os2, at: off)
+            }
+            let winAsc = max(Int(readU16(os2, at: 74) ?? 0), scaledGlyf.bbox.yMax)
+            let winDesc = max(Int(readU16(os2, at: 76) ?? 0), abs(min(0, scaledGlyf.bbox.yMin)))
+            writeU16(UInt16(clamping: winAsc), to: &os2, at: 74)
+            writeU16(UInt16(clamping: winDesc), to: &os2, at: 76)
+            if os2.count >= 90 {
+                for off in [86, 88] {
+                    writeI16(Int16(clamping: scaleInt(Int(readI16(os2, at: off) ?? 0))), to: &os2, at: off)
+                }
+            }
+            tables["OS/2"] = os2
+        }
+
+        if var post = tables["post"], post.count >= 12 {
+            for off in [8, 10] {
+                writeI16(Int16(clamping: scaleInt(Int(readI16(post, at: off) ?? 0))), to: &post, at: off)
+            }
+            tables["post"] = post
+        }
+        return factor
+    }
+
+    private static func verticalBounds(
+        glyf: Data,
+        loca: Data,
+        numGlyphs: Int,
+        longLoca: Bool
+    ) -> (minY: Int, maxY: Int) {
+        let needed = longLoca ? (numGlyphs + 1) * 4 : (numGlyphs + 1) * 2
+        guard loca.count >= needed else { return (0, 0) }
+        var minY = 0
+        var maxY = 0
+        for i in 0..<numGlyphs {
+            let start = longLoca ? Int(readU32(loca, at: i * 4) ?? 0) : Int(readU16(loca, at: i * 2) ?? 0) * 2
+            let end = longLoca ? Int(readU32(loca, at: (i + 1) * 4) ?? 0) : Int(readU16(loca, at: (i + 1) * 2) ?? 0) * 2
+            guard end > start, end - start >= 10, end <= glyf.count else { continue }
+            let gyMin = Int(readI16(glyf, at: start + 4) ?? 0)
+            let gyMax = Int(readI16(glyf, at: start + 8) ?? 0)
+            if gyMin < minY { minY = gyMin }
+            if gyMax > maxY { maxY = gyMax }
+        }
+        return (minY, maxY)
     }
 
     private static func scaleGlyfTable(

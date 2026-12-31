@@ -157,11 +157,11 @@ nonisolated enum PingFangConverter {
                 for (tag, range) in face.tables where !excluded.contains(tag) {
                     working[tag] = Data(source.bytes[range])
                 }
-                if axes.isEmpty, FontLineBoxFitter.fitTables(
+                if axes.isEmpty, FontScaler.fitToLineBox(
                     &working,
-                    targetUPM: metrics.upm,
-                    cachedAscent: metrics.ascent,
-                    cachedDescent: metrics.descent
+                    upm: metrics.upm,
+                    ascent: metrics.ascent,
+                    descent: metrics.descent
                 ) == nil {
                     print("[fonts] line-box fit skipped for \(target.postScript)")
                 }
@@ -220,11 +220,11 @@ nonisolated enum PingFangConverter {
         let fallback = (upm: 1028, ascent: 884.0, descent: 144.0)
         let target = FontTargetResolver.targetPath(for: outputFilename(for: systemMajor))
         guard let original = FontBackupStore.originalData(for: target),
-              let metrics = FontLineBoxFitter.verticalMetrics(in: original),
-              metrics.unitsPerEm > 0, metrics.ascent > 0, metrics.descent < 0 else {
+              let metrics = FontScaler.systemMetrics(of: original),
+              metrics.upm > 0, metrics.ascent > 0, metrics.descent < 0 else {
             return fallback
         }
-        return (metrics.unitsPerEm, Double(metrics.ascent), Double(-metrics.descent))
+        return (metrics.upm, Double(metrics.ascent), Double(-metrics.descent))
     }
 
     static func repairUI(_ url: URL, to output: URL) throws -> Int64? {
@@ -256,8 +256,8 @@ nonisolated enum PingFangConverter {
                 let canFit = face.tables["HVAR"] == nil && face.tables["VVAR"] == nil &&
                     (face.tables["gvar"].map { isEmptyVariations(Data(source.bytes[$0])) } ?? true)
                 if canFit, currentUPM > 0, currentUPM != metrics.upm,
-                   FontLineBoxFitter.fitTables(&working, targetUPM: metrics.upm,
-                                               cachedAscent: metrics.ascent, cachedDescent: metrics.descent) != nil {
+                   FontScaler.fitToLineBox(&working, upm: metrics.upm,
+                                           ascent: metrics.ascent, descent: metrics.descent) != nil {
                     if var head = working["head"], head.count >= 54 {
                         head.put32(0, at: 8)
                         head[45] &= 0xFC
