@@ -497,7 +497,7 @@ struct FontAboutSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(FontTheme.ink)
 
-                        Text("基于 lara-f2 精简二次开发，感谢 Terminus、Cyanide、Facet、ChOma、XPF、libgrabkernel2、RootHideManagerApp 等开源项目与贡献者。")
+                        Text("基于 lara-f2 精简二次开发，感谢 Terminus、Cyanide、ChOma、XPF、libgrabkernel2、RootHideManagerApp 等开源项目与贡献者。")
                             .font(.caption)
                             .foregroundStyle(FontTheme.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)

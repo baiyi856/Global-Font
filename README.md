@@ -80,7 +80,6 @@
 | **[lara-f2](https://github.com/Ping-2o/lara-f2)** | Ping-2o & lara contributors | AGPL-3.0 | 上游基础框架与远程配置更新机制 |
 | **[Terminus](https://github.com/Revealer-team/Terminus)** | 0xjohnny & Terminus contributors (`ecc521`, `forcequitOS`, `htrowii`, `weezerOSINT`, `Zword`, `Alfie CG`, `opa334`, `wh1te4ever`, `Siguza` 等) | GPL-3.0 | 底层传输与模板机制，详见 [NOTICE_Terminus.txt](Font/kexploit/f2/NOTICE_Terminus.txt) 与 [LICENSE_Terminus_GPL-3.0.txt](Font/kexploit/f2/LICENSE_Terminus_GPL-3.0.txt) |
 | **Cyanide Font Patcher** | Cyanide contributors | AGPL-3.0 | 设备端字体表与轮廓适配（`font_patcher.{h,m}`），详见 [LICENSE_Cyanide_AGPL-3.0.txt](Font/licenses/LICENSE_Cyanide_AGPL-3.0.txt) |
-| **Facet (`SystemFontPorter`)** | Facet contributors | GPL-3.0 | 系统字体 UPM 与行框度量适配（`FontMetricsPorter.swift`） |
 | **ChOma** | Lars Fröder (opa334) | MIT | Mach-O / 缓存解析支持，详见 [LICENSE_ChOma.md](Font/licenses/LICENSE_ChOma.md) |
 | **XPF** | Lars Fröder (opa334) | MIT | 内核解析支持，详见 [LICENSE_XPF.md](Font/licenses/LICENSE_XPF.md) |
 | **libgrabkernel2** | Alfie CG | MIT | 内核文件获取支持，详见 [LICENSE_libgrabkernel2.md](Font/licenses/LICENSE_libgrabkernel2.md) |

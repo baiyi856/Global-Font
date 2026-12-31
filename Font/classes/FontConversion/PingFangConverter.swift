@@ -157,7 +157,7 @@ nonisolated enum PingFangConverter {
                 for (tag, range) in face.tables where !excluded.contains(tag) {
                     working[tag] = Data(source.bytes[range])
                 }
-                if axes.isEmpty, FontMetricsPorter.fitTables(
+                if axes.isEmpty, FontLineBoxFitter.fitTables(
                     &working,
                     targetUPM: metrics.upm,
                     cachedAscent: metrics.ascent,
@@ -194,21 +194,33 @@ nonisolated enum PingFangConverter {
 
         let output = directory.appendingPathComponent(outputFilename(for: systemMajor))
         try writer.save(to: output)
+        var byteCount = Int64(writer.byteCount)
+        var merged = false
+        let targetPath = FontTargetResolver.targetPath(for: outputFilename(for: systemMajor))
+        if let template = FontBackupStore.originalData(for: targetPath),
+           let converted = try? Data(contentsOf: output, options: .mappedIfSafe),
+           let filled = try? TrueTypeSubset.fillMissing(in: converted, from: template, compact: true),
+           filled.count <= template.count {
+            try filled.write(to: output, options: .atomic)
+            byteCount = Int64(filled.count)
+            merged = true
+        }
         guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(output as CFURL) as? [CTFontDescriptor],
-              Set(descriptors.compactMap({ CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String })) == expectedNames,
+              !descriptors.isEmpty,
+              merged ? descriptors.count >= targets.count : Set(descriptors.compactMap({ CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String })) == expectedNames,
               let first = descriptors.first else { throw FontConversionError.unreadable }
         let font = CTFontCreateWithFontDescriptor(first, 18, nil)
         guard glyphs(common, in: font).contains(where: {
             $0 != 0 && CTFontCreatePathForGlyph(font, $0, nil) != nil
         }) else { throw FontConversionError.unreadable }
-        return Int64(writer.byteCount)
+        return byteCount
     }
 
     private static func cachedMetrics(systemMajor: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion) -> (upm: Int, ascent: Double, descent: Double) {
         let fallback = (upm: 1028, ascent: 884.0, descent: 144.0)
         let target = FontTargetResolver.targetPath(for: outputFilename(for: systemMajor))
         guard let original = FontBackupStore.originalData(for: target),
-              let metrics = FontMetricsPorter.verticalMetrics(in: original),
+              let metrics = FontLineBoxFitter.verticalMetrics(in: original),
               metrics.unitsPerEm > 0, metrics.ascent > 0, metrics.descent < 0 else {
             return fallback
         }
@@ -244,7 +256,7 @@ nonisolated enum PingFangConverter {
                 let canFit = face.tables["HVAR"] == nil && face.tables["VVAR"] == nil &&
                     (face.tables["gvar"].map { isEmptyVariations(Data(source.bytes[$0])) } ?? true)
                 if canFit, currentUPM > 0, currentUPM != metrics.upm,
-                   FontMetricsPorter.fitTables(&working, targetUPM: metrics.upm,
+                   FontLineBoxFitter.fitTables(&working, targetUPM: metrics.upm,
                                                cachedAscent: metrics.ascent, cachedDescent: metrics.descent) != nil {
                     if var head = working["head"], head.count >= 54 {
                         head.put32(0, at: 8)

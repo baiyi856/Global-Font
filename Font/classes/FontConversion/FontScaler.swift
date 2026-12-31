@@ -156,6 +156,43 @@ nonisolated enum FontScaler {
         }
     }
 
+    static func scaleStandaloneGlyf(
+        glyf: Data,
+        loca: Data,
+        numGlyphs: Int,
+        longLoca: Bool,
+        scale: Double
+    ) -> (glyf: Data, loca: Data, bbox: (xMin: Int, yMin: Int, xMax: Int, yMax: Int))? {
+        var combined = Data(capacity: glyf.count + loca.count)
+        combined.append(glyf)
+        let locaStart = combined.count
+        combined.append(loca)
+        return scaleGlyfTable(
+            data: combined,
+            glyfRange: 0..<glyf.count,
+            locaRange: locaStart..<(locaStart + loca.count),
+            numGlyphs: numGlyphs,
+            longLoca: longLoca,
+            scale: scale,
+            yShift: 0
+        )
+    }
+
+    static func scaleStandaloneHmtx(
+        hmtx: Data,
+        numGlyphs: Int,
+        numHMetrics: Int,
+        scale: Double
+    ) -> (hmtx: Data, maxAdvance: Int)? {
+        scaleHmtxTable(
+            data: hmtx,
+            hmtxRange: 0..<hmtx.count,
+            numGlyphs: numGlyphs,
+            numHMetrics: numHMetrics,
+            scale: scale
+        )
+    }
+
     private static func scaleGlyfTable(
         data: Data,
         glyfRange: Range<Int>,
